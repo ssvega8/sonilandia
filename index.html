@@ -203,7 +203,8 @@ th{color:var(--muted);font-weight:700;font-size:14px;text-transform:uppercase;le
   </div>
   <div class="panel">
     <h3>⚙️ Ajustes</h3>
-    <div class="row"><label for="set-voice">Voz</label><select id="set-voice"></select><button class="btn small alt" id="btn-test-voice">Probar</button></div>
+    <div class="row" id="row-rec" hidden><label for="set-rec">Tipo de voz</label><select id="set-rec"><option value="1">Voz grabada (recomendada)</option><option value="0">Voz del dispositivo</option></select></div>
+    <div class="row"><label for="set-voice">Voz del dispositivo</label><select id="set-voice"></select><button class="btn small alt" id="btn-test-voice">Probar</button></div>
     <div class="row"><label for="set-rate">Velocidad de la voz</label><input type="range" id="set-rate" min="0.6" max="1.2" step="0.05"><span id="rate-val"></span></div>
     <div class="row"><label for="set-n">Preguntas por partida</label><select id="set-n"><option>5</option><option>8</option><option>10</option><option>12</option><option>15</option></select></div>
     <div class="row"><label for="set-text">Mostrar palabras escritas</label><select id="set-text"><option value="0">No (recomendado en prelectores)</option><option value="1">Sí</option></select></div>
@@ -328,9 +329,9 @@ function distractors(base, n, ok){
    ALMACENAMIENTO LOCAL
    ========================================================= */
 const KEY = 'sonilandia.v1';
-const DEFAULT = { settings:{ voice:'', rate:0.85, n:8, text:0, names:1 }, children:[], current:null };
+const DEFAULT = { settings:{ voice:'', rate:0.85, n:8, text:0, names:1, rec:1 }, children:[], current:null };
 let DB = load();
-function load(){ try { return Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){ return structuredClone(DEFAULT); } }
+function load(){ try { const d = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY)) || {}); d.settings = Object.assign(structuredClone(DEFAULT.settings), d.settings); return d; } catch(e){ return structuredClone(DEFAULT); } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch(e){} }
 const child = () => DB.children.find(c => c.id === DB.current);
 function gstat(c, gid){
@@ -355,8 +356,45 @@ const Speech = {
     };
     load(); speechSynthesis.onvoiceschanged = load;
   },
-  cancel(){ this.token++; if (this.ok) speechSynthesis.cancel(); },
-  say(text, rate = 1){
+  // audios grabados (audio/index.json): { voice, files: { "texto": "archivo.mp3" } }
+  clips: null, el: null,
+  async loadClips(){
+    try {
+      const r = await fetch('audio/index.json', {cache:'no-cache'});
+      if (r.ok){ this.clips = (await r.json()).files || null; fillVoiceSelect(); this.precache(); }
+    } catch(e){}
+  },
+  // descarga en segundo plano todos los audios para que funcione sin conexión
+  async precache(){
+    if (!this.clips || !('caches' in window) || !navigator.onLine) return;
+    try {
+      const c = await caches.open('sonilandia-audio');
+      const urls = [...new Set(Object.values(this.clips))].map(f => new URL('audio/' + f, location.href).href);
+      for (let i = 0; i < urls.length; i += 6){
+        await Promise.all(urls.slice(i, i + 6).map(async u => { if (!(await c.match(u))) { try { await c.add(u); } catch(e){} } }));
+      }
+    } catch(e){}
+  },
+  hasClip(text){ return !!(this.clips && +DB.settings.rec !== 0 && this.clips[text]); },
+  playClip(text, rate){
+    return new Promise(res => {
+      const a = this.el || (this.el = new Audio());
+      let done = false;
+      const fin = ok => { if (!done){ done = true; clearTimeout(t); a.onended = a.onerror = null; res(ok); } };
+      const t = setTimeout(() => fin(true), 8000);
+      a.onended = () => fin(true); a.onerror = () => fin(false);
+      a.src = 'audio/' + this.clips[text];
+      a.preservesPitch = a.webkitPreservesPitch = true;
+      a.playbackRate = Math.min(1.3, Math.max(.6, rate * DB.settings.rate / .85));
+      const p = a.play(); if (p) p.catch(() => fin(false));
+    });
+  },
+  cancel(){ this.token++; if (this.ok) speechSynthesis.cancel(); if (this.el){ try { this.el.pause(); } catch(e){} } },
+  async say(text, rate = 1){
+    if (this.hasClip(text) && await this.playClip(text, rate)) return;
+    return this.tts(text, rate);
+  },
+  tts(text, rate = 1){
     return new Promise(res => {
       if (!this.ok || !text) return res();
       const u = new SpeechSynthesisUtterance(text);
@@ -563,6 +601,27 @@ const GAMES = [
   }
 ];
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
+const TITLES = ['¡Buen intento!','¡Bien hecho!','¡Muy bien!','¡Increíble!'];
+const FIXED = [...PRAISE, ...RETRY, ...TITLES, 'Mira, era esta.', '¡Riman! Terminan igual.', 'Escucha y junta los trocitos.', '¿Qué es?',
+  'Las dos empiezan por', '¡Empiezan con el mismo sonido!', '¡Hola!', 'Hola. ¿Jugamos con los sonidos?', '¡Subes al nivel 2!', '¡Subes al nivel 3!'];
+function allPhrases(){
+  const set = new Set(FIXED);
+  for (const n of [5,8,10,12,15]) for (let k = 0; k <= n; k++) set.add(`Has acertado ${k} de ${n}.`);
+  for (const x of WORDS){
+    const w = x.w, ns = x.syl.length, np = phonemes(w).length;
+    set.add(w);
+    x.syl.forEach(sy => set.add(sy));
+    if (EXCLUDE_FROM_GAMES.has(w)) continue;
+    set.add(`¿Qué palabra rima con ${w}?`);
+    set.add(`¿Cuántas palmadas tiene ${w}?`);
+    set.add(`${w}: ${NUMW[ns]} ${ns === 1 ? 'palmada' : 'palmadas'}.`);
+    set.add(`¿Qué palabra empieza igual que ${w}?`);
+    set.add(`¿Qué palabra empieza con el mismo sonido que ${w}?`);
+    set.add(`¿Cuántos sonidos tiene ${w}?`);
+    set.add(`${w} tiene ${NUMM[np]} sonidos.`);
+  }
+  return [...set];
+}
 
 /* =========================================================
    NAVEGACIÓN
@@ -581,7 +640,7 @@ function renderProfiles(){
   DB.children.forEach(c => {
     const b = document.createElement('button'); b.className = 'pcard pop';
     b.innerHTML = `<span class="av">${c.avatar}</span>${esc(c.name)}`;
-    b.onclick = () => { sfx.tap(); DB.current = c.id; save(); Speech.seq([`¡Hola, ${c.name}!`]); goHome(); };
+    b.onclick = () => { sfx.tap(); DB.current = c.id; save(); Speech.seq(['¡Hola!']); goHome(); };
     box.appendChild(b);
   });
   const add = document.createElement('button'); add.className = 'pcard add';
@@ -780,11 +839,11 @@ function finish(){
   save();
 
   $('#res-stars').innerHTML = [0,1,2].map(i => `<span class="${i < stars ? '' : 'off'}">⭐</span>`).join('');
-  const titles = ['¡Buen intento!','¡Bien hecho!','¡Muy bien!','¡Increíble!'];
+  const titles = TITLES;
   $('#res-title').textContent = titles[stars];
   $('#res-text').textContent = `Has acertado ${ok} de ${S.n}. ${levelMsg}`;
   show('s-result'); sfx.win(); if (stars >= 2) confetti(120);
-  Speech.seq([`${titles[stars]} Has acertado ${ok} de ${S.n}.`, levelMsg].filter(Boolean));
+  Speech.seq([titles[stars], `Has acertado ${ok} de ${S.n}.`, levelMsg].filter(Boolean));
 }
 $('#btn-again').onclick = () => startGame(S.gid);
 $('#btn-menu').onclick = () => { Speech.cancel(); goHome(); };
@@ -812,6 +871,7 @@ $('#btn-adult-back').onclick = () => { if (adultFrom === 's-home' && child()) go
 
 function fillVoiceSelect(){
   const sel = $('#set-voice'); if (!sel) return;
+  $('#row-rec').hidden = !Speech.clips; $('#set-rec').value = DB.settings.rec;
   sel.innerHTML = Speech.voices.length
     ? Speech.voices.map((v, i) => `<option value="${esc(v.voiceURI)}">${i === 0 ? "⭐ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join('')
     : '<option value="">Voz por defecto</option>';
@@ -866,6 +926,7 @@ $('#set-rate').oninput = e => { DB.settings.rate = +e.target.value; $('#rate-val
 $('#set-n').onchange = e => { DB.settings.n = +e.target.value; save(); };
 $('#set-text').onchange = e => { DB.settings.text = +e.target.value; save(); };
 $('#set-names').onchange = e => { DB.settings.names = +e.target.value; save(); };
+$('#set-rec').onchange = e => { DB.settings.rec = +e.target.value; save(); };
 $('#btn-test-voice').onclick = () => Speech.seq(['Hola. ¿Jugamos con los sonidos?', 200, 'ma', 300, 'ri', 300, 'po', 300, 'sa']);
 $('#btn-rename').onclick = () => { const c = DB.children.find(x => x.id === $('#adult-child').value); if (c) openProfileModal(c); };
 $('#btn-delete').onclick = () => {
@@ -916,7 +977,7 @@ function loop(){
 /* =========================================================
    ARRANQUE + INSTALACIÓN
    ========================================================= */
-Speech.init();
+Speech.init(); Speech.loadClips();
 renderProfiles();
 if (child()) goHome(); else show('s-profiles');
 
