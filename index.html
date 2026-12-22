@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sonilandia</title>
+<meta name="claude:search" content="Juegos infantiles de conciencia fonológica en español: rimas, contar sílabas con palmadas, unir sílabas, primera sílaba, primer sonido y contar sonidos. El niño escucha palabras con voz sintetizada y toca dibujos grandes de colores. Incluye perfiles, niveles automáticos y una zona de adultos con el progreso. Parecido a una app educativa de logopedia o lectoescritura.">
+<meta name="description" content="Juegos de conciencia fonológica para niños y niñas">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sonilandia">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg1:#fff6e9; --bg2:#e9f4ff;
+  --ink:#2d2a4a; --muted:#7b7896;
+  --violet:#6c5ce7; --pink:#fd79a8; --yellow:#fdcb6e; --green:#00b894; --blue:#0984e3; --orange:#e17055; --teal:#00cec9;
+  --card:#ffffff; --radius:26px;
+  --shadow:0 6px 0 rgba(45,42,74,.12), 0 10px 24px rgba(45,42,74,.10);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Segoe UI",system-ui,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  background-attachment:fixed;
+  -webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input,select{font:inherit}
+.screen{display:none;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 18px);flex-direction:column;max-width:1100px;margin:0 auto}
+.screen.active{display:flex}
+h1{font-size:clamp(34px,6vw,56px);margin:.2em 0 .1em;letter-spacing:-.5px}
+h2{font-size:clamp(24px,4vw,34px);margin:.3em 0}
+.logo{display:flex;align-items:center;gap:12px;justify-content:center}
+.logo span{background:linear-gradient(90deg,var(--violet),var(--pink),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);text-align:center;margin:0 0 18px;font-size:18px}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.topbar .grow{flex:1}
+.iconbtn{width:56px;height:56px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);font-size:26px;display:grid;place-items:center;flex:none}
+.iconbtn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(45,42,74,.12)}
+.chip{background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.chip .av{font-size:30px;width:40px;height:40px;display:grid;place-items:center;background:#f2f0ff;border-radius:50%}
+
+/* profiles */
+.profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-top:10px}
+.pcard{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 10px;text-align:center;font-weight:800;font-size:20px}
+.pcard .av{font-size:64px;display:block;margin-bottom:6px}
+.pcard.add{border:3px dashed #cfcbe8;box-shadow:none;background:rgba(255,255,255,.5);color:var(--muted)}
+.pcard:active,.game-card:active,.opt:active,.num:active{transform:translateY(3px) scale(.99)}
+
+/* home */
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;margin-top:8px}
+.game-card{position:relative;border-radius:var(--radius);padding:20px;color:#fff;text-align:left;box-shadow:var(--shadow);min-height:150px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.game-card .gi{font-size:48px;line-height:1}
+.game-card .gt{font-size:24px;font-weight:800;margin-top:8px}
+.game-card .gd{font-size:15px;opacity:.92;margin-top:2px}
+.game-card .gs{position:absolute;top:14px;right:16px;font-size:18px;letter-spacing:1px}
+.game-card .lvl{position:absolute;bottom:14px;right:16px;background:rgba(255,255,255,.25);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+
+/* game */
+.progress{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.progress i{width:14px;height:14px;border-radius:50%;background:#dcd8f0;display:block}
+.progress i.ok{background:var(--green)}
+.progress i.ko{background:var(--yellow)}
+.progress i.now{background:var(--violet);transform:scale(1.3)}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:8px 0}
+.prompt{font-size:clamp(22px,3.6vw,32px);font-weight:800;text-align:center;max-width:820px;line-height:1.25;min-height:1.3em}
+.target{background:var(--card);border-radius:34px;box-shadow:var(--shadow);padding:18px 34px;display:flex;flex-direction:column;align-items:center;min-width:200px}
+.target .em{font-size:clamp(90px,16vw,150px);line-height:1.1}
+.target .w{font-size:30px;font-weight:800;letter-spacing:1px;margin-top:4px}
+.target.ear .em{animation:pulse 1.6s infinite}
+.hearbtn{display:flex;align-items:center;gap:8px;background:var(--violet);color:#fff;border-radius:999px;padding:10px 20px;font-weight:800;font-size:18px;box-shadow:0 5px 0 #4b3fb8}
+.hearbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #4b3fb8}
+.options{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;width:100%}
+.opt{background:var(--card);border-radius:28px;box-shadow:var(--shadow);width:clamp(140px,26vw,220px);aspect-ratio:1/1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .15s,background .2s,outline-color .2s;outline:5px solid transparent;outline-offset:-5px}
+.opt .em{font-size:clamp(64px,11vw,110px);line-height:1.1}
+.opt .w{font-size:22px;font-weight:800;margin-top:4px}
+.opt.lit{outline-color:var(--yellow);transform:scale(1.05)}
+.opt.right{background:#d7fbe9;outline-color:var(--green)}
+.opt.wrong{animation:shake .45s;opacity:.45}
+.opt.reveal{outline-color:var(--green);animation:bounce .8s 2}
+.nums{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.num{background:var(--card);border-radius:24px;box-shadow:var(--shadow);min-width:110px;padding:14px 16px;display:flex;flex-direction:column;align-items:center;gap:4px;outline:5px solid transparent;outline-offset:-5px}
+.num b{font-size:44px;line-height:1}
+.num small{font-size:20px;letter-spacing:-2px;min-height:1.3em}
+.num.right{background:#d7fbe9;outline-color:var(--green)}
+.num.wrong{animation:shake .45s;opacity:.45}
+.num.reveal{outline-color:var(--green);animation:bounce .8s 2}
+.pieces{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:64px}
+.piece{background:var(--yellow);color:var(--ink);font-weight:800;font-size:30px;border-radius:18px;padding:8px 18px;box-shadow:0 5px 0 #d8a73f;opacity:.35;transition:all .2s}
+.piece.on{opacity:1;transform:translateY(-6px) scale(1.08);background:var(--pink);color:#fff;box-shadow:0 5px 0 #c9567f}
+.piece.done{opacity:1}
+
+/* result */
+.result{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+.bigstars{font-size:clamp(60px,12vw,100px);letter-spacing:6px}
+.bigstars .off{filter:grayscale(1);opacity:.25}
+.btnrow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.btn{background:var(--violet);color:#fff;font-weight:800;font-size:22px;border-radius:20px;padding:16px 28px;box-shadow:0 6px 0 #4b3fb8}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #4b3fb8}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.btn.danger{background:#d63031;box-shadow:0 6px 0 #9b2223}
+.btn.small{font-size:17px;padding:10px 18px;border-radius:14px}
+
+/* adult panel */
+.panel{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin-bottom:18px;-webkit-user-select:text;user-select:text}
+.panel h3{margin:0 0 12px;font-size:22px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.row label{min-width:190px;font-weight:700}
+.row select,.row input[type=text],.row input[type=number]{padding:10px 12px;border-radius:12px;border:2px solid #e2dff3;background:#faf9ff;min-width:200px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #eee}
+th{color:var(--muted);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.5px}
+.bar{height:12px;border-radius:6px;background:#eee;overflow:hidden;min-width:80px}
+.bar > i{display:block;height:100%;background:var(--green)}
+.note{color:var(--muted);font-size:15px;line-height:1.45}
+.errs{display:flex;flex-wrap:wrap;gap:6px}
+.errs span{background:#fff3d6;border-radius:8px;padding:3px 8px;font-size:14px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(45,42,74,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.open{display:flex}
+.modal .box{background:#fff;border-radius:26px;padding:26px;max-width:460px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
+.avatars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}
+.avatars button{font-size:34px;border-radius:14px;padding:6px;background:#f5f4fb}
+.avatars button.sel{background:var(--yellow);outline:3px solid var(--orange)}
+.modal input{width:100%;padding:14px;border-radius:14px;border:2px solid #e2dff3;font-size:22px;text-align:center}
+.install{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:12px 16px;margin-top:20px;font-size:15px;color:var(--muted);text-align:center}
+
+/* confetti */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+@keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .5s both}
+@media (max-height:640px) and (orientation:landscape){
+  .target .em{font-size:80px}.opt{width:150px}.opt .em{font-size:64px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- PERFILES -->
+<section class="screen" id="s-profiles">
+  <div class="topbar"><div class="grow"></div><button class="iconbtn" id="btn-adult-1" aria-label="Zona adultos">⚙️</button></div>
+  <div class="logo"><h1>🎵 <span>Sonilandia</span></h1></div>
+  <p class="sub">¿Quién va a jugar hoy?</p>
+  <div class="profiles" id="profiles"></div>
+  <div class="install" id="install-hint" hidden></div>
+</section>
+
+<!-- INICIO / MENÚ DE JUEGOS -->
+<section class="screen" id="s-home">
+  <div class="topbar">
+    <button class="chip" id="btn-change"><span class="av" id="home-av"></span><span id="home-name"></span></button>
+    <div class="grow"></div>
+    <button class="iconbtn" id="btn-adult-2" aria-label="Zona adultos">⚙️</button>
+  </div>
+  <h2 style="text-align:center">¿A qué jugamos? 🎈</h2>
+  <div class="games" id="games"></div>
+</section>
+
+<!-- JUEGO -->
+<section class="screen" id="s-game">
+  <div class="topbar">
+    <button class="iconbtn" id="btn-exit" aria-label="Salir">🏠</button>
+    <div class="progress" id="progress"></div>
+    <button class="iconbtn" id="btn-repeat" aria-label="Repetir">🔊</button>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+
+<!-- RESULTADO -->
+<section class="screen" id="s-result">
+  <div class="result">
+    <div class="bigstars" id="res-stars"></div>
+    <h1 id="res-title"></h1>
+    <p class="sub" id="res-text"></p>
+    <div class="btnrow">
+      <button class="btn" id="btn-again">🔁 Otra vez</button>
+      <button class="btn alt" id="btn-menu">🎈 Otros juegos</button>
+    </div>
+  </div>
+</section>
+
+<!-- ZONA ADULTOS -->
+<section class="screen" id="s-adult">
+  <div class="topbar">
+    <button class="iconbtn" id="btn-adult-back" aria-label="Volver">⬅️</button>
+    <h2 class="grow" style="margin:0">Zona de adultos</h2>
+  </div>
+  <div class="panel">
+    <h3>⚙️ Ajustes</h3>
+    <div class="row"><label for="set-voice">Voz</label><select id="set-voice"></select><button class="btn small alt" id="btn-test-voice">Probar</button></div>
+    <div class="row"><label for="set-rate">Velocidad de la voz</label><input type="range" id="set-rate" min="0.6" max="1.2" step="0.05"><span id="rate-val"></span></div>
+    <div class="row"><label for="set-n">Preguntas por partida</label><select id="set-n"><option>5</option><option>8</option><option>10</option><option>12</option><option>15</option></select></div>
+    <div class="row"><label for="set-text">Mostrar palabras escritas</label><select id="set-text"><option value="0">No (recomendado en prelectores)</option><option value="1">Sí</option></select></div>
+    <div class="row"><label for="set-names">Decir el nombre de los dibujos</label><select id="set-names"><option value="1">Sí</option><option value="0">No</option></select></div>
+    <p class="note" id="voice-note"></p>
+  </div>
+  <div class="panel">
+    <h3>📊 Progreso</h3>
+    <div class="row"><label for="adult-child">Niño/a</label><select id="adult-child"></select></div>
+    <div id="adult-stats"></div>
+    <div class="btnrow" style="justify-content:flex-start">
+      <button class="btn small" id="btn-export">⬇️ Exportar CSV</button>
+      <button class="btn small alt" id="btn-copy">📋 Copiar datos</button>
+      <button class="btn small alt" id="btn-rename">✏️ Renombrar</button>
+      <button class="btn small danger" id="btn-delete">🗑️ Borrar perfil</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>🔒 Privacidad</h3>
+    <p class="note">Todos los datos se guardan <b>solo en este dispositivo</b>. No se envía nada a ningún servidor. Si se borran los datos del navegador o se desinstala la app, el progreso se pierde: usa «Exportar CSV» para guardar una copia.</p>
+  </div>
+  <div class="panel">
+    <h3>🧠 Sobre los juegos</h3>
+    <p class="note">Los juegos siguen la progresión habitual de la conciencia fonológica: <b>rima → conciencia silábica (contar, unir, sílaba inicial) → conciencia fonémica (sonido inicial, contar sonidos)</b>. Cada juego tiene 3 niveles que se ajustan solos según los aciertos (sube con ≥ 80 %, baja con &lt; 50 %), y también puedes fijar el nivel a mano en la tabla. En cada pregunta hay dos intentos; solo cuenta el primero.</p>
+  </div>
+</section>
+
+<!-- MODALES -->
+<div class="modal" id="m-gate"><div class="box">
+  <h2>🔒 Solo adultos</h2>
+  <p id="gate-q" style="font-size:22px"></p>
+  <input type="number" id="gate-a" inputmode="numeric" autocomplete="off">
+  <div class="btnrow"><button class="btn alt" data-close>Cancelar</button><button class="btn" id="gate-ok">Entrar</button></div>
+</div></div>
+
+<div class="modal" id="m-profile"><div class="box">
+  <h2 id="mp-title">Nuevo jugador</h2>
+  <input type="text" id="mp-name" placeholder="Nombre" maxlength="20" autocomplete="off">
+  <div class="avatars" id="mp-avatars"></div>
+  <div class="btnrow"><button class="btn alt" data-close>Cancelar</button><button class="btn" id="mp-ok">Guardar</button></div>
+</div></div>
+
+<div class="modal" id="m-confirm"><div class="box">
+  <h2>⚠️ ¿Seguro?</h2>
+  <p id="mc-text" style="font-size:18px"></p>
+  <div class="btnrow"><button class="btn alt" data-close>Cancelar</button><button class="btn danger" id="mc-ok">Borrar</button></div>
+</div></div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+'use strict';
+/* =========================================================
+   BANCO DE PALABRAS  [palabra, emoji, sílabas]
+   ========================================================= */
+const RAW = `gato 🐱 ga-to|pato 🦆 pa-to|zapato 👞 za-pa-to|rana 🐸 ra-na|lana 🧶 la-na|campana 🔔 cam-pa-na|manzana 🍎 man-za-na|queso 🧀 que-so|beso 💋 be-so|hueso 🦴 hue-so|ratón 🐭 ra-tón|camión 🚚 ca-mión|avión ✈️ a-vión|león 🦁 le-ón|balón ⚽ ba-lón|corazón ❤️ co-ra-zón|limón 🍋 li-món|foca 🦭 fo-ca|boca 👄 bo-ca|pelota 🏀 pe-lo-ta|bota 👢 bo-ta|gota 💧 go-ta|sol ☀️ sol|caracol 🐌 ca-ra-col|coche 🚗 co-che|noche 🌃 no-che|abeja 🐝 a-be-ja|oveja 🐑 o-ve-ja|seta 🍄 se-ta|maleta 🧳 ma-le-ta|trompeta 🎺 trom-pe-ta|bicicleta 🚲 bi-ci-cle-ta|flor 🌸 flor|tambor 🥁 tam-bor|tomate 🍅 to-ma-te|chocolate 🍫 cho-co-la-te|aguacate 🥑 a-gua-ca-te|caballo 🐴 ca-ba-llo|gallo 🐓 ga-llo|luna 🌙 lu-na|casa 🏠 ca-sa|taza ☕ ta-za|pera 🍐 pe-ra|vaca 🐄 va-ca|mano ✋ ma-no|mono 🐒 mo-no|oso 🐻 o-so|pez 🐟 pez|tren 🚂 tren|mar 🌊 mar|pan 🍞 pan|pie 🦶 pie|lobo 🐺 lo-bo|globo 🎈 glo-bo|tigre 🐯 ti-gre|cebra 🦓 ce-bra|fresa 🍓 fre-sa|uva 🍇 u-va|ojo 👁️ o-jo|nube ☁️ nu-be|llave 🔑 lla-ve|estrella ⭐ es-tre-lla|plátano 🍌 plá-ta-no|conejo 🐰 co-ne-jo|gallina 🐔 ga-lli-na|pájaro 🐦 pá-ja-ro|mariposa 🦋 ma-ri-po-sa|elefante 🐘 e-le-fan-te|tortuga 🐢 tor-tu-ga|jirafa 🦒 ji-ra-fa|serpiente 🐍 ser-pien-te|cohete 🚀 co-he-te|helado 🍦 he-la-do|dinosaurio 🦕 di-no-sau-rio|cocodrilo 🐊 co-co-dri-lo|pingüino 🐧 pin-güi-no|ballena 🐳 ba-lle-na|araña 🕷️ a-ra-ña|vela 🕯️ ve-la|piña 🍍 pi-ña|leche 🥛 le-che|perro 🐶 pe-rro|libro 📖 li-bro|reloj ⌚ re-loj|lápiz ✏️ lá-piz|sombrero 🎩 som-bre-ro|paraguas ☂️ pa-ra-guas|árbol 🌳 ár-bol|nariz 👃 na-riz|diente 🦷 dien-te|cama 🛏️ ca-ma|fuego 🔥 fue-go|huevo 🥚 hue-vo|panda 🐼 pan-da|pulpo 🐙 pul-po|guitarra 🎸 gui-ta-rra|regalo 🎁 re-ga-lo|corona 👑 co-ro-na|dado 🎲 da-do|silla 🪑 si-lla|tijeras ✂️ ti-je-ras|fantasma 👻 fan-tas-ma|robot 🤖 ro-bot|sirena 🧜 si-re-na|bebé 👶 be-bé|mesa 🍽️ me-sa|uno 1️⃣ u-no|dos 2️⃣ dos|tres 3️⃣ tres`;
+
+const RHYMES = [
+  ['gato','pato','zapato'],['rana','lana','campana','manzana'],['queso','beso','hueso'],
+  ['ratón','camión','avión','león','balón','corazón','limón'],['foca','boca'],['pelota','bota','gota'],
+  ['sol','caracol'],['coche','noche'],['abeja','oveja'],['seta','maleta','trompeta','bicicleta'],
+  ['flor','tambor'],['tomate','chocolate','aguacate'],['caballo','gallo'],['mesa','fresa'],['vela','abuela']
+];
+// Dibujos que se pueden confundir entre sí: nunca aparecen juntos
+const CONFUSABLE = [['gallo','gallina'],['luna','noche'],['boca','beso'],['coche','camión'],['pelota','balón'],['mono','oso','panda'],['mesa','silla'],['uno','dos','tres'],['sirena','pez']];
+const EXCLUDE_FROM_GAMES = new Set(['uno','dos','tres','mesa']); // emojis poco claros: solo como rimas no visibles
+
+const WORDS = RAW.split('|').map(s => {
+  const [w, e, syl] = s.trim().split(' ');
+  return { w, e, syl: syl.split('-') };
+});
+const W = Object.fromEntries(WORDS.map(x => [x.w, x]));
+const PLAYABLE = WORDS.filter(x => !EXCLUDE_FROM_GAMES.has(x.w));
+// palabras que empiezan por diptongo (hue-, fue- no) o h + diptongo: ambiguas para los juegos de fonemas
+const PH_OK = x => !/^hu[aeio]/.test(x.w);
+
+/* ---------- utilidades fonológicas ---------- */
+const noAcc = s => s.normalize('NFD').replace(/[\u0300-\u0301]/g,'').normalize('NFC'); // quita tildes, mantiene ñ/ü
+function phonemes(word){
+  const s = noAcc(word.toLowerCase()); const out = [];
+  for (let i = 0; i < s.length; i++){
+    const c = s[i], n = s[i+1] || '', n2 = s[i+2] || '';
+    if (c === 'c' && n === 'h'){ out.push({p:'ch', g:'ch'}); i++; continue; }
+    if (c === 'l' && n === 'l'){ out.push({p:'y', g:'ll'}); i++; continue; }
+    if (c === 'r' && n === 'r'){ out.push({p:'R', g:'rr'}); i++; continue; }
+    if (c === 'q' && n === 'u'){ out.push({p:'k', g:'qu'}); i++; continue; }
+    if (c === 'g' && n === 'u' && 'ei'.includes(n2)){ out.push({p:'g', g:'gu'}); i++; continue; }
+    if (c === 'h') continue;
+    if (c === 'c'){ out.push({p:'ei'.includes(n)?'z':'k', g:'c'}); continue; }
+    if (c === 'g'){ out.push({p:'ei'.includes(n)?'j':'g', g:'g'}); continue; }
+    if (c === 'v'){ out.push({p:'b', g:'v'}); continue; }
+    if (c === 'y'){ out.push({p: (i === s.length-1) ? 'i' : 'y', g:'y'}); continue; }
+    if (c === 'r'){ out.push({p: (i === 0 || 'nls'.includes(s[i-1])) ? 'R' : 'r', g:'r'}); continue; }
+    if (c === 'x'){ out.push({p:'k', g:'x'}, {p:'s', g:''}); continue; }
+    if (c === 'ü'){ out.push({p:'u', g:'ü'}); continue; }
+    out.push({p:c, g:c});
+  }
+  return out;
+}
+// clave "laxa": agrupa sonidos que en muchas variedades del español se confunden (seseo, yeísmo, b/v)
+const loose = p => ({z:'s', y:'y', b:'b'}[p] || p);
+const firstPh = w => phonemes(w)[0].p;
+const firstSyl = w => noAcc(W[w].syl[0]);
+
+/* ---------- aleatoriedad ---------- */
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = rnd(i+1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function compatible(list){
+  for (const g of CONFUSABLE){ if (list.filter(x => g.includes(x)).length > 1) return false; }
+  return new Set(list.map(x => W[x].e)).size === list.length;
+}
+// elige distractores que cumplan una condición, sin repetir ni confundir
+function distractors(base, n, ok){
+  const pool = shuffle(PLAYABLE.map(x => x.w).filter(w => !base.includes(w) && ok(w)));
+  const out = [];
+  for (const w of pool){ if (out.length >= n) break; if (compatible([...base, ...out, w])) out.push(w); }
+  return out.length === n ? out : null;
+}
+
+/* =========================================================
+   ALMACENAMIENTO LOCAL
+   ========================================================= */
+const KEY = 'sonilandia.v1';
+const DEFAULT = { settings:{ voice:'', rate:0.85, n:8, text:0, names:1 }, children:[], current:null };
+let DB = load();
+function load(){ try { return Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){ return structuredClone(DEFAULT); } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch(e){} }
+const child = () => DB.children.find(c => c.id === DB.current);
+function gstat(c, gid){
+  c.stats = c.stats || {};
+  return c.stats[gid] = c.stats[gid] || { sessions:0, correct:0, total:0, best:0, level:1, auto:true, last:null };
+}
+
+/* =========================================================
+   VOZ (Web Speech API) y SONIDOS
+   ========================================================= */
+const Speech = {
+  voices: [], voice: null, token: 0,
+  ok: 'speechSynthesis' in window,
+  init(){
+    if (!this.ok) return;
+    const load = () => {
+      this.voices = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
+      this.voice = this.voices.find(v => v.voiceURI === DB.settings.voice)
+        || this.voices.find(v => /es[-_]ES/i.test(v.lang) && /(Mónica|Monica|Paulina|Marisol|Google)/i.test(v.name))
+        || this.voices.find(v => /es[-_]ES/i.test(v.lang))
+        || this.voices[0] || null;
+      fillVoiceSelect();
+    };
+    load(); speechSynthesis.onvoiceschanged = load;
+  },
+  cancel(){ this.token++; if (this.ok) speechSynthesis.cancel(); },
+  say(text, rate = 1){
+    return new Promise(res => {
+      if (!this.ok || !text) return res();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = this.voice ? this.voice.lang : 'es-ES';
+      if (this.voice) u.voice = this.voice;
+      u.rate = Math.max(.4, rate * DB.settings.rate); u.pitch = 1.05;
+      let done = false;
+      const fin = () => { if (!done){ done = true; clearTimeout(t); res(); } };
+      const t = setTimeout(fin, 1500 + text.length * 110 / u.rate); // por si onend no llega (iOS)
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.speak(u);
+    });
+  },
+  // reproduce una secuencia: textos, pausas {pause:ms} o funciones (para resaltar)
+  async seq(items){
+    this.cancel(); const my = this.token;
+    await sleep(60);
+    for (const it of items){
+      if (my !== this.token) return false;
+      if (typeof it === 'function') it();
+      else if (typeof it === 'number') await sleep(it / DB.settings.rate);
+      else if (typeof it === 'object') await this.say(it.t, it.rate || 1);
+      else await this.say(it);
+    }
+    return my === this.token;
+  }
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let actx;
+function tone(freqs, dur = .12, type = 'sine', vol = .18){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * dur;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + dur * 1.6);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur * 1.7);
+    });
+  } catch(e){}
+}
+const sfx = {
+  ok: () => tone([523, 659, 784, 1046], .09, 'triangle'),
+  ko: () => tone([300, 220], .14, 'sine', .14),
+  tap: () => tone([660], .05, 'sine', .08),
+  win: () => tone([523, 659, 784, 659, 784, 1046], .12, 'triangle')
+};
+
+/* =========================================================
+   JUEGOS
+   Cada juego genera preguntas según el nivel (1-3).
+   ========================================================= */
+const NUMW = ['cero','una','dos','tres','cuatro','cinco','seis','siete'];
+const NUMM = ['cero','uno','dos','tres','cuatro','cinco','seis','siete'];
+const PRAISE = ['¡Muy bien!','¡Genial!','¡Fantástico!','¡Bravo!','¡Estupendo!','¡Lo has conseguido!','¡Qué bien lo haces!'];
+const RETRY = ['¡Casi! Prueba otra vez.','Escucha bien y vuelve a intentarlo.','¡Uy! Inténtalo otra vez.'];
+
+const GAMES = [
+  {
+    id:'rima', icon:'🎶', title:'Rimas', desc:'¿Qué palabra suena igual al final?', color:'linear-gradient(135deg,#fd79a8,#e84393)',
+    make(level){
+      const nOpts = level === 1 ? 2 : 3;
+      for (let tries = 0; tries < 200; tries++){
+        const g = pick(RHYMES).filter(w => W[w] && !EXCLUDE_FROM_GAMES.has(w));
+        if (g.length < 2) continue;
+        const [t, r] = shuffle(g);
+        // nivel 3: distractores que comparten la última vocal (más difícil)
+        const lastV = noAcc(t).replace(/[^aeiou]/g,'').slice(-1);
+        const ds = distractors([t, r], nOpts - 1, w => !RHYMES.some(x => x.includes(w) && x.includes(t)) && (level < 3 || noAcc(w).replace(/[^aeiou]/g,'').slice(-1) === lastV));
+        if (!ds) continue;
+        return {
+          type:'pick', target:t, answer:r, options: shuffle([r, ...ds]),
+          prompt:`¿Qué palabra rima con ${t}?`,
+          promptText:`¿Qué rima con…?`,
+          explain: () => [`${t}`, 250, `${r}`, 200, '¡Riman! Terminan igual.']
+        };
+      }
+    }
+  },
+  {
+    id:'silabas', icon:'👏', title:'Palmadas', desc:'Cuenta las sílabas dando palmadas', color:'linear-gradient(135deg,#fdcb6e,#e17055)',
+    make(level){
+      const range = level === 1 ? [1,3] : level === 2 ? [1,4] : [2,5];
+      const pool = PLAYABLE.filter(x => x.syl.length >= range[0] && x.syl.length <= range[1]);
+      // equilibrar: primero elegimos nº de sílabas y luego la palabra
+      const n = range[0] + rnd(range[1] - range[0] + 1);
+      const x = pick(pool.filter(p => p.syl.length === n).length ? pool.filter(p => p.syl.length === n) : pool);
+      const maxN = range[1];
+      return {
+        type:'count', target:x.w, answer:x.syl.length, nums: Array.from({length:maxN}, (_, i) => i + 1), unit:'👏', pieces: x.syl,
+        prompt:`¿Cuántas palmadas tiene ${x.w}?`, promptText:'¿Cuántas palmadas?',
+        explain: (show) => [...x.syl.flatMap((s, i) => [() => show(i), {t:s, rate:.85}, 280]), () => show(-1), `${x.w}: ${NUMW[x.syl.length]} ${x.syl.length === 1 ? 'palmada' : 'palmadas'}.`]
+      };
+    }
+  },
+  {
+    id:'unir', icon:'🧩', title:'Junta trocitos', desc:'Escucha los trocitos y adivina la palabra', color:'linear-gradient(135deg,#00cec9,#0984e3)',
+    make(level){
+      const nOpts = level === 1 ? 2 : 3;
+      const pool = PLAYABLE.filter(x => level === 1 ? x.syl.length === 2 : level === 2 ? x.syl.length >= 2 && x.syl.length <= 3 : x.syl.length >= 3);
+      for (let tries = 0; tries < 100; tries++){
+        const x = pick(pool);
+        // nivel 3: los distractores empiezan por la misma sílaba si es posible
+        let ds = level === 3 ? distractors([x.w], nOpts - 1, w => firstSyl(w) === noAcc(x.syl[0])) : null;
+        if (!ds) ds = distractors([x.w], nOpts - 1, w => W[w].syl.length > 1);
+        if (!ds) continue;
+        const gap = level === 3 ? 650 : 450;
+        return {
+          type:'pick', target:null, answer:x.w, options: shuffle([x.w, ...ds]), pieces:x.syl, hideNames:true,
+          prompt:'Escucha y junta los trocitos.', promptText:'Junta los trocitos… ¿qué es?',
+          listen: (show) => [...x.syl.flatMap((s, i) => [() => show(i), {t:s, rate:.8}, gap]), () => show(-2), '¿Qué es?'],
+          explain: (show) => [...x.syl.flatMap((s, i) => [() => show(i), {t:s, rate:.85}, 220]), () => show(-1), x.w]
+        };
+      }
+    }
+  },
+  {
+    id:'silaba1', icon:'🚂', title:'Primera sílaba', desc:'¿Qué palabra empieza igual?', color:'linear-gradient(135deg,#a29bfe,#6c5ce7)',
+    make(level){
+      const nOpts = level === 1 ? 2 : 3;
+      for (let tries = 0; tries < 300; tries++){
+        const t = pick(PLAYABLE);
+        const same = PLAYABLE.filter(x => x.w !== t.w && firstSyl(x.w) === firstSyl(t.w) && compatible([t.w, x.w]));
+        if (!same.length) continue;
+        const r = pick(same).w;
+        // nivel 1: distractores con primer sonido distinto (más fácil); nivel 3: mismo primer sonido, distinta sílaba (ma/mo)
+        const ok = level === 3
+          ? w => firstSyl(w) !== firstSyl(t.w) && firstPh(w) === firstPh(t.w)
+          : w => firstSyl(w) !== firstSyl(t.w) && loose(firstPh(w)) !== loose(firstPh(t.w));
+        let ds = distractors([t.w, r], nOpts - 1, ok);
+        if (!ds && level === 3) ds = distractors([t.w, r], nOpts - 1, w => firstSyl(w) !== firstSyl(t.w));
+        if (!ds) continue;
+        const s1 = t.syl[0];
+        return {
+          type:'pick', target:t.w, answer:r, options: shuffle([r, ...ds]),
+          prompt:`¿Qué palabra empieza igual que ${t.w}?`, promptText:'¿Qué empieza igual que…?',
+          explain: () => [t.w, 200, r, 200, `Las dos empiezan por`, {t:s1, rate:.8}]
+        };
+      }
+    }
+  },
+  {
+    id:'sonido1', icon:'🐝', title:'Primer sonido', desc:'Busca la palabra que empieza con el mismo sonido', color:'linear-gradient(135deg,#55efc4,#00b894)',
+    make(level){
+      const nOpts = level === 1 ? 2 : 3;
+      // nivel 1: solo sonidos que se pueden alargar (mmm, sss, fff, lll, nnn) y vocales
+      const easy = new Set(['m','s','f','l','n','a','e','i','o','u']);
+      for (let tries = 0; tries < 300; tries++){
+        const t = pick(PLAYABLE.filter(PH_OK)); const p = firstPh(t.w);
+        if (level === 1 && !easy.has(p)) continue;
+        // la respuesta correcta empieza por el mismo sonido pero por otra sílaba (para que no sea juego de sílabas)
+        let same = PLAYABLE.filter(PH_OK).filter(x => x.w !== t.w && firstPh(x.w) === p && firstSyl(x.w) !== firstSyl(t.w) && compatible([t.w, x.w]));
+        if (!same.length && level < 3) same = PLAYABLE.filter(PH_OK).filter(x => x.w !== t.w && firstPh(x.w) === p && compatible([t.w, x.w]));
+        if (!same.length) continue;
+        const r = pick(same).w;
+        // nivel 3: distractores que comparten vocal de la 1ª sílaba (ma / pa)
+        const v = noAcc(t.syl[0]).replace(/[^aeiou]/g,'')[0];
+        const ok = level === 3
+          ? w => loose(firstPh(w)) !== loose(p) && noAcc(W[w].syl[0]).replace(/[^aeiou]/g,'')[0] === v
+          : w => loose(firstPh(w)) !== loose(p);
+        let ds = distractors([t.w, r], nOpts - 1, ok);
+        if (!ds) ds = distractors([t.w, r], nOpts - 1, w => loose(firstPh(w)) !== loose(p));
+        if (!ds) continue;
+        return {
+          type:'pick', target:t.w, answer:r, options: shuffle([r, ...ds]),
+          prompt:`¿Qué palabra empieza con el mismo sonido que ${t.w}?`, promptText:'¿Mismo primer sonido que…?',
+          explain: () => [t.w, 200, r, 200, '¡Empiezan con el mismo sonido!']
+        };
+      }
+    }
+  },
+  {
+    id:'fonemas', icon:'🔤', title:'Cuenta sonidos', desc:'¿Cuántos sonidos tiene la palabra?', color:'linear-gradient(135deg,#74b9ff,#0652dd)',
+    make(level){
+      const range = level === 1 ? [2,3] : level === 2 ? [3,4] : [4,6];
+      const pool = PLAYABLE.filter(PH_OK).filter(x => { const n = phonemes(x.w).length; return n >= range[0] && n <= range[1] && !/x/.test(x.w); });
+      const n = range[0] + rnd(range[1] - range[0] + 1);
+      const cand = pool.filter(x => phonemes(x.w).length === n);
+      const x = pick(cand.length ? cand : pool);
+      const ph = phonemes(x.w);
+      const lo = Math.max(1, range[0] - 1), hi = range[1] + 1;
+      return {
+        type:'count', target:x.w, answer:ph.length, nums: Array.from({length:hi - lo + 1}, (_, i) => lo + i), unit:'●', pieces: ph.map(f => f.g),
+        prompt:`¿Cuántos sonidos tiene ${x.w}?`, promptText:'¿Cuántos sonidos?',
+        explain: (show) => [{t:x.w, rate:.6}, ...ph.flatMap((_, i) => [() => show(i), 380]), () => show(-1), `${x.w} tiene ${NUMM[ph.length]} sonidos.`]
+      };
+    }
+  }
+];
+const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
+
+/* =========================================================
+   NAVEGACIÓN
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- perfiles ---------- */
+const AVATARS = ['🦁','🐼','🐸','🦊','🐰','🐯','🐨','🐙','🦄','🐲','🐶','🐱','🐵','🐧','🦖','🐝','🦋','🐬'];
+function renderProfiles(){
+  const box = $('#profiles'); box.innerHTML = '';
+  DB.children.forEach(c => {
+    const b = document.createElement('button'); b.className = 'pcard pop';
+    b.innerHTML = `<span class="av">${c.avatar}</span>${esc(c.name)}`;
+    b.onclick = () => { sfx.tap(); DB.current = c.id; save(); Speech.seq([`¡Hola, ${c.name}!`]); goHome(); };
+    box.appendChild(b);
+  });
+  const add = document.createElement('button'); add.className = 'pcard add';
+  add.innerHTML = `<span class="av">➕</span>Nuevo`;
+  add.onclick = () => openProfileModal();
+  box.appendChild(add);
+}
+let editingId = null, selAvatar = AVATARS[0];
+function openProfileModal(c){
+  editingId = c ? c.id : null;
+  $('#mp-title').textContent = c ? 'Cambiar perfil' : 'Nuevo jugador';
+  $('#mp-name').value = c ? c.name : '';
+  selAvatar = c ? c.avatar : pick(AVATARS);
+  const av = $('#mp-avatars'); av.innerHTML = '';
+  AVATARS.forEach(a => {
+    const b = document.createElement('button'); b.textContent = a; if (a === selAvatar) b.classList.add('sel');
+    b.onclick = () => { selAvatar = a; av.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); };
+    av.appendChild(b);
+  });
+  $('#m-profile').classList.add('open');
+  setTimeout(() => $('#mp-name').focus(), 50);
+}
+$('#mp-ok').onclick = () => {
+  const name = $('#mp-name').value.trim(); if (!name){ $('#mp-name').focus(); return; }
+  if (editingId){ const c = DB.children.find(x => x.id === editingId); c.name = name; c.avatar = selAvatar; }
+  else DB.children.push({ id: Date.now().toString(36) + rnd(1e6).toString(36), name, avatar: selAvatar, created: new Date().toISOString(), stats:{}, history:[] });
+  save(); $('#m-profile').classList.remove('open');
+  renderProfiles(); if ($('#s-adult').classList.contains('active')) renderAdult();
+};
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.remove('open'));
+
+/* ---------- menú ---------- */
+function starsFor(pct){ return pct >= .9 ? 3 : pct >= .7 ? 2 : pct >= .4 ? 1 : 0; }
+function goHome(){
+  const c = child(); if (!c){ renderProfiles(); show('s-profiles'); return; }
+  $('#home-av').textContent = c.avatar; $('#home-name').textContent = c.name;
+  const box = $('#games'); box.innerHTML = '';
+  GAMES.forEach((g, i) => {
+    const st = gstat(c, g.id);
+    const b = document.createElement('button'); b.className = 'game-card pop'; b.style.background = g.color; b.style.animationDelay = (i * .05) + 's';
+    b.innerHTML = `<span class="gs">${'⭐'.repeat(st.best)}${'<span style="opacity:.35">☆</span>'.repeat(3 - st.best)}</span>
+      <span class="gi">${g.icon}</span><span><div class="gt">${g.title}</div><div class="gd">${g.desc}</div></span>
+      <span class="lvl">Nivel ${st.level}</span>`;
+    b.onclick = () => { sfx.tap(); startGame(g.id); };
+    box.appendChild(b);
+  });
+  show('s-home');
+}
+$('#btn-change').onclick = () => { Speech.cancel(); renderProfiles(); show('s-profiles'); };
+
+/* =========================================================
+   MOTOR DE PARTIDA
+   ========================================================= */
+let S = null; // estado de la partida
+function startGame(gid){
+  const c = child(), st = gstat(c, gid);
+  S = { gid, level: st.level, n: +DB.settings.n, i: 0, results: [], errors: [], recent: [] };
+  show('s-game');
+  nextQuestion();
+}
+function makeQuestion(){
+  // evita repetir la misma palabra objetivo en la partida
+  for (let k = 0; k < 20; k++){
+    const q = GAME[S.gid].make(S.level);
+    const key = q.target || q.answer;
+    if (!S.recent.includes(key)){ S.recent.push(key); return q; }
+  }
+  return GAME[S.gid].make(S.level);
+}
+function renderProgress(){
+  $('#progress').innerHTML = Array.from({length:S.n}, (_, i) =>
+    `<i class="${i < S.results.length ? (S.results[i] ? 'ok' : 'ko') : i === S.i ? 'now' : ''}"></i>`).join('');
+}
+function nextQuestion(){
+  if (S.i >= S.n) return finish();
+  S.q = makeQuestion(); S.tries = 0; S.locked = false;
+  renderProgress(); renderQuestion(); playIntro();
+}
+const showText = () => +DB.settings.text === 1;
+function renderQuestion(){
+  const q = S.q, st = $('#stage'); st.innerHTML = '';
+  const p = document.createElement('div'); p.className = 'prompt'; p.textContent = q.promptText; st.appendChild(p);
+
+  if (q.target){
+    const t = document.createElement('button'); t.className = 'target pop';
+    t.innerHTML = `<span class="em">${W[q.target].e}</span>${showText() ? `<span class="w">${esc(q.target)}</span>` : ''}`;
+    t.onclick = () => Speech.seq([q.target]);
+    st.appendChild(t);
+  } else {
+    const t = document.createElement('button'); t.className = 'target ear pop';
+    t.innerHTML = `<span class="em">👂</span>`;
+    t.onclick = () => playIntro();
+    st.appendChild(t);
+  }
+  if (q.pieces){
+    const pc = document.createElement('div'); pc.className = 'pieces'; pc.id = 'pieces';
+    pc.innerHTML = q.pieces.map(s => `<span class="piece">&nbsp;</span>`).join('');
+    // en "contar" ocultamos las piezas hasta la explicación
+    if (q.type === 'count') pc.style.visibility = 'hidden';
+    st.appendChild(pc);
+  }
+
+  if (q.type === 'pick'){
+    const o = document.createElement('div'); o.className = 'options';
+    q.options.forEach(w => {
+      const b = document.createElement('button'); b.className = 'opt pop'; b.dataset.w = w;
+      b.innerHTML = `<span class="em">${W[w].e}</span>${showText() ? `<span class="w">${esc(w)}</span>` : ''}`;
+      b.onclick = () => answer(w, b);
+      o.appendChild(b);
+    });
+    st.appendChild(o);
+  } else {
+    const o = document.createElement('div'); o.className = 'nums';
+    q.nums.forEach(n => {
+      const b = document.createElement('button'); b.className = 'num pop'; b.dataset.n = n;
+      b.innerHTML = `<b>${n}</b><small>${q.unit.repeat(n)}</small>`;
+      b.onclick = () => answer(n, b);
+      o.appendChild(b);
+    });
+    st.appendChild(o);
+  }
+}
+function pieceShower(revealText){
+  const els = [...document.querySelectorAll('#pieces .piece')];
+  const box = $('#pieces'); if (box) box.style.visibility = 'visible';
+  if (revealText) els.forEach((e, i) => e.textContent = S.q.pieces[i]);
+  return i => els.forEach((e, k) => {
+    e.classList.toggle('on', k === i);
+    if (i === -1) e.classList.add('done');
+    if (i === -2){ e.classList.remove('on'); e.classList.add('done'); }
+    else if (k < i) e.classList.add('done');
+  });
+}
+function lit(w){ document.querySelectorAll('.opt').forEach(o => o.classList.toggle('lit', o.dataset.w === w)); }
+function playIntro(){
+  const q = S.q; const seq = [];
+  if (q.listen){
+    document.querySelectorAll('#pieces .piece').forEach(e => e.classList.remove('on','done'));
+    seq.push(q.prompt, 300, ...q.listen(pieceShower(false)));
+  } else {
+    seq.push(q.prompt);
+  }
+  if (q.type === 'pick' && +DB.settings.names === 1 && !q.hideNames){
+    seq.push(350);
+    q.options.forEach(w => seq.push(() => lit(w), w, 250));
+    seq.push(() => lit(null));
+  }
+  Speech.seq(seq);
+}
+$('#btn-repeat').onclick = () => { sfx.tap(); if (S && !S.locked) playIntro(); };
+
+async function answer(val, el){
+  if (S.locked) return;
+  const q = S.q, sess = S;
+  if (val === q.answer){
+    S.locked = true; Speech.cancel(); lit(null);
+    el.classList.add('right'); sfx.ok();
+    if (S.tries === 0) confetti(30);
+    S.results.push(S.tries === 0);
+    if (S.tries > 0) S.errors.push(q.target || q.answer);
+    renderProgress();
+    const showFn = q.pieces ? pieceShower(true) : () => {};
+    await Speech.seq([pick(PRAISE), 250, ...q.explain(showFn)]);
+    await sleep(700);
+    if (S === sess && $('#s-game').classList.contains('active')){ S.i++; nextQuestion(); }
+  } else {
+    S.tries++; el.classList.add('wrong'); el.disabled = true; sfx.ko();
+    if (S.tries >= 2){
+      // segundo fallo: enseñamos la respuesta y seguimos
+      S.locked = true; Speech.cancel(); lit(null);
+      S.results.push(false); S.errors.push(q.target || q.answer); renderProgress();
+      const right = document.querySelector(q.type === 'pick' ? `.opt[data-w="${q.answer}"]` : `.num[data-n="${q.answer}"]`);
+      if (right) right.classList.add('reveal');
+      const showFn = q.pieces ? pieceShower(true) : () => {};
+      await Speech.seq(['Mira, era esta.', 250, ...q.explain(showFn)]);
+      await sleep(900);
+      if (S === sess && $('#s-game').classList.contains('active')){ S.i++; nextQuestion(); }
+    } else {
+      Speech.seq([pick(RETRY)]);
+    }
+  }
+}
+
+function finish(){
+  const c = child(), st = gstat(c, S.gid);
+  const ok = S.results.filter(Boolean).length, pct = ok / S.n, stars = starsFor(pct);
+  st.sessions++; st.correct += ok; st.total += S.n; st.best = Math.max(st.best, stars); st.last = new Date().toISOString();
+  let levelMsg = '';
+  if (st.auto){
+    if (pct >= .8 && st.level < 3){ st.level++; levelMsg = `¡Subes al nivel ${st.level}!`; }
+    else if (pct < .5 && st.level > 1){ st.level--; }
+  }
+  c.history = c.history || [];
+  c.history.push({ date: st.last, game: S.gid, level: S.level, correct: ok, total: S.n, errors: [...new Set(S.errors)] });
+  if (c.history.length > 2000) c.history.splice(0, c.history.length - 2000);
+  save();
+
+  $('#res-stars').innerHTML = [0,1,2].map(i => `<span class="${i < stars ? '' : 'off'}">⭐</span>`).join('');
+  const titles = ['¡Buen intento!','¡Bien hecho!','¡Muy bien!','¡Increíble!'];
+  $('#res-title').textContent = titles[stars];
+  $('#res-text').textContent = `Has acertado ${ok} de ${S.n}. ${levelMsg}`;
+  show('s-result'); sfx.win(); if (stars >= 2) confetti(120);
+  Speech.seq([`${titles[stars]} Has acertado ${ok} de ${S.n}.`, levelMsg].filter(Boolean));
+}
+$('#btn-again').onclick = () => startGame(S.gid);
+$('#btn-menu').onclick = () => { Speech.cancel(); goHome(); };
+$('#btn-exit').onclick = () => { Speech.cancel(); S = null; goHome(); };
+
+/* =========================================================
+   ZONA DE ADULTOS
+   ========================================================= */
+let gateAns = 0, gateNext = null;
+function openGate(){
+  const a = 3 + rnd(7), b = 3 + rnd(7); gateAns = a * b;
+  $('#gate-q').textContent = `¿Cuánto es ${a} × ${b}?`; $('#gate-a').value = '';
+  $('#m-gate').classList.add('open'); setTimeout(() => $('#gate-a').focus(), 50);
+}
+$('#gate-ok').onclick = () => {
+  if (+$('#gate-a').value === gateAns){ $('#m-gate').classList.remove('open'); Speech.cancel(); renderAdult(); show('s-adult'); }
+  else { $('#gate-a').value = ''; $('#gate-a').classList.add('wrong'); }
+};
+$('#gate-a').addEventListener('keydown', e => { if (e.key === 'Enter') $('#gate-ok').click(); });
+$('#mp-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#mp-ok').click(); });
+let adultFrom = 's-profiles';
+$('#btn-adult-1').onclick = () => { adultFrom = 's-profiles'; openGate(); };
+$('#btn-adult-2').onclick = () => { adultFrom = 's-home'; openGate(); };
+$('#btn-adult-back').onclick = () => { if (adultFrom === 's-home' && child()) goHome(); else { renderProfiles(); show('s-profiles'); } };
+
+function fillVoiceSelect(){
+  const sel = $('#set-voice'); if (!sel) return;
+  sel.innerHTML = Speech.voices.length
+    ? Speech.voices.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')
+    : '<option value="">Voz por defecto</option>';
+  if (Speech.voice) sel.value = Speech.voice.voiceURI;
+  $('#voice-note').textContent = !Speech.ok
+    ? 'Este navegador no permite voz sintetizada. Usa Safari, Chrome o Edge actualizados.'
+    : Speech.voices.length
+      ? 'Consejo: en iPhone/iPad puedes descargar voces de mejor calidad en Ajustes › Accesibilidad › Contenido leído › Voces › Español.'
+      : 'No se ha encontrado ninguna voz en español en este dispositivo. Instala una voz española en los ajustes del sistema.';
+}
+function renderAdult(){
+  const s = DB.settings;
+  $('#set-rate').value = s.rate; $('#rate-val').textContent = '×' + (+s.rate).toFixed(2);
+  $('#set-n').value = s.n; $('#set-text').value = s.text; $('#set-names').value = s.names;
+  fillVoiceSelect();
+  const sel = $('#adult-child');
+  sel.innerHTML = DB.children.map(c => `<option value="${c.id}">${c.avatar} ${esc(c.name)}</option>`).join('') || '<option value="">(sin perfiles)</option>';
+  if (DB.current && DB.children.some(c => c.id === DB.current)) sel.value = DB.current;
+  renderStats();
+}
+function fmtDate(iso){ if (!iso) return '—'; const d = new Date(iso); return d.toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'2-digit'}) + ' ' + d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); }
+function renderStats(){
+  const c = DB.children.find(x => x.id === $('#adult-child').value), box = $('#adult-stats');
+  if (!c){ box.innerHTML = '<p class="note">Crea un perfil desde la pantalla inicial.</p>'; return; }
+  let html = `<div style="overflow-x:auto"><table><tr><th>Juego</th><th>Partidas</th><th>Aciertos</th><th></th><th>Nivel</th><th>Última vez</th></tr>`;
+  GAMES.forEach(g => {
+    const st = gstat(c, g.id), pct = st.total ? st.correct / st.total : 0;
+    html += `<tr><td>${g.icon} ${g.title}</td><td>${st.sessions}</td><td>${st.total ? Math.round(pct * 100) + ' %' : '—'}</td>
+      <td><div class="bar"><i style="width:${pct * 100}%"></i></div></td>
+      <td><select data-lvl="${g.id}">
+        <option value="auto"${st.auto ? ' selected' : ''}>Auto (${st.level})</option>
+        ${[1,2,3].map(l => `<option value="${l}"${!st.auto && st.level === l ? ' selected' : ''}>Fijo ${l}</option>`).join('')}
+      </select></td><td>${fmtDate(st.last)}</td></tr>`;
+  });
+  html += `</table></div>`;
+  const hist = (c.history || []).slice(-15).reverse();
+  html += `<h3 style="margin-top:20px">Últimas partidas</h3>`;
+  html += hist.length ? `<div style="overflow-x:auto"><table><tr><th>Fecha</th><th>Juego</th><th>Nivel</th><th>Resultado</th><th>Palabras con dificultad</th></tr>` +
+    hist.map(h => `<tr><td>${fmtDate(h.date)}</td><td>${GAME[h.game] ? GAME[h.game].icon + ' ' + GAME[h.game].title : h.game}</td><td>${h.level}</td><td>${h.correct}/${h.total}</td>
+      <td><div class="errs">${(h.errors || []).map(e => `<span>${esc(e)}</span>`).join('') || '—'}</div></td></tr>`).join('') + `</table></div>`
+    : '<p class="note">Todavía no hay partidas.</p>';
+  box.innerHTML = html;
+  box.querySelectorAll('[data-lvl]').forEach(s => s.onchange = () => {
+    const st = gstat(c, s.dataset.lvl);
+    if (s.value === 'auto') st.auto = true; else { st.auto = false; st.level = +s.value; }
+    save(); renderStats();
+  });
+}
+$('#adult-child').onchange = renderStats;
+$('#set-voice').onchange = e => { DB.settings.voice = e.target.value; Speech.voice = Speech.voices.find(v => v.voiceURI === e.target.value) || Speech.voice; save(); };
+$('#set-rate').oninput = e => { DB.settings.rate = +e.target.value; $('#rate-val').textContent = '×' + (+e.target.value).toFixed(2); save(); };
+$('#set-n').onchange = e => { DB.settings.n = +e.target.value; save(); };
+$('#set-text').onchange = e => { DB.settings.text = +e.target.value; save(); };
+$('#set-names').onchange = e => { DB.settings.names = +e.target.value; save(); };
+$('#btn-test-voice').onclick = () => Speech.seq(['Hola. ¿Jugamos con los sonidos?', 200, 'ma', 300, 'ri', 300, 'po', 300, 'sa']);
+$('#btn-rename').onclick = () => { const c = DB.children.find(x => x.id === $('#adult-child').value); if (c) openProfileModal(c); };
+$('#btn-delete').onclick = () => {
+  const c = DB.children.find(x => x.id === $('#adult-child').value); if (!c) return;
+  $('#mc-text').textContent = `Se borrará el perfil de ${c.name} y todo su progreso. No se puede deshacer.`;
+  $('#m-confirm').classList.add('open');
+  $('#mc-ok').onclick = () => {
+    $('#m-confirm').classList.remove('open');
+    DB.children = DB.children.filter(x => x.id !== c.id); if (DB.current === c.id) DB.current = null; save(); renderAdult();
+  };
+};
+function buildCSV(){
+  const rows = [['nino','fecha','juego','nivel','aciertos','total','porcentaje','palabras_con_dificultad']];
+  DB.children.forEach(c => (c.history || []).forEach(h => rows.push([c.name, h.date, GAME[h.game] ? GAME[h.game].title : h.game, h.level, h.correct, h.total, Math.round(h.correct / h.total * 100), (h.errors || []).join(' ')])));
+  return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+}
+$('#btn-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(buildCSV()); $('#btn-copy').textContent = '✅ Copiado'; }
+  catch(e){ $('#btn-copy').textContent = '❌ No se pudo copiar'; }
+  setTimeout(() => $('#btn-copy').textContent = '📋 Copiar datos', 2000);
+};
+$('#btn-export').onclick = () => {
+  const csv = '\ufeff' + buildCSV();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = `sonilandia_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* =========================================================
+   CONFETI
+   ========================================================= */
+const cv = $('#confetti'), cx = cv.getContext('2d'); let parts = [], raf = null;
+function confetti(n){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  const cols = ['#fd79a8','#fdcb6e','#00b894','#0984e3','#6c5ce7','#e17055'];
+  for (let i = 0; i < n; i++) parts.push({ x: cv.width / 2 + (Math.random() - .5) * cv.width * .5, y: cv.height * .45, vx: (Math.random() - .5) * 18, vy: -Math.random() * 22 - 6, s: (6 + Math.random() * 8) * devicePixelRatio, c: pick(cols), r: Math.random() * 6, life: 90 + rnd(40) });
+  if (!raf) loop();
+}
+function loop(){
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => { p.vy += .7; p.x += p.vx; p.y += p.vy; p.r += .2; p.life--; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore(); });
+  parts = parts.filter(p => p.life > 0 && p.y < cv.height + 50);
+  raf = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, cv.width, cv.height), null);
+}
+
+/* =========================================================
+   ARRANQUE + INSTALACIÓN
+   ========================================================= */
+Speech.init();
+renderProfiles();
+if (child()) goHome(); else show('s-profiles');
+
+(function installHint(){
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const el = $('#install-hint');
+  if (ios){ el.innerHTML = '📲 Para instalarla: pulsa <b>Compartir</b> <span style="font-size:18px">⬆️</span> y luego <b>«Añadir a pantalla de inicio»</b>.'; el.hidden = false; }
+  let deferred = null;
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    el.innerHTML = '📲 <button class="btn small" id="btn-install">Instalar Sonilandia</button>'; el.hidden = false;
+    $('#btn-install').onclick = async () => { deferred.prompt(); await deferred.userChoice; el.hidden = true; };
+  });
+})();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+// iOS: desbloquear audio con el primer toque
+addEventListener('touchstart', function unlock(){ tone([1], .01, 'sine', 0.0001); removeEventListener('touchstart', unlock); }, {passive:true});
+</script>
+</body>
+</html>
