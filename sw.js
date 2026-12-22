@@ -1,5 +1,5 @@
 // Caché para que la app funcione sin conexión. Sube la versión al publicar cambios.
-const CACHE = 'sonilandia-v1';
+const CACHE = 'sonilandia-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

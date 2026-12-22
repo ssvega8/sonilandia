@@ -347,11 +347,10 @@ const Speech = {
   init(){
     if (!this.ok) return;
     const load = () => {
-      this.voices = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
-      this.voice = this.voices.find(v => v.voiceURI === DB.settings.voice)
-        || this.voices.find(v => /es[-_]ES/i.test(v.lang) && /(Mónica|Monica|Paulina|Marisol|Google)/i.test(v.name))
-        || this.voices.find(v => /es[-_]ES/i.test(v.lang))
-        || this.voices[0] || null;
+      // ordenamos las voces de mejor a peor calidad
+      this.voices = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang) && voiceScore(v) > -50)
+        .sort((a, b) => voiceScore(b) - voiceScore(a));
+      this.voice = this.voices.find(v => v.voiceURI === DB.settings.voice) || this.voices[0] || null;
       fillVoiceSelect();
     };
     load(); speechSynthesis.onvoiceschanged = load;
@@ -363,7 +362,7 @@ const Speech = {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = this.voice ? this.voice.lang : 'es-ES';
       if (this.voice) u.voice = this.voice;
-      u.rate = Math.max(.4, rate * DB.settings.rate); u.pitch = 1.05;
+      u.rate = Math.max(.4, rate * DB.settings.rate); u.pitch = 1.12;
       let done = false;
       const fin = () => { if (!done){ done = true; clearTimeout(t); res(); } };
       const t = setTimeout(fin, 1500 + text.length * 110 / u.rate); // por si onend no llega (iOS)
@@ -385,6 +384,21 @@ const Speech = {
     return my === this.token;
   }
 };
+// Puntuación de calidad de una voz (las neuronales/mejoradas suenan mucho más naturales)
+const NOVELTY = /(Eddy|Flo|Grandma|Grandpa|Abuel|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Junior|Ralph|Fred|Kathy)/i;
+function voiceScore(v){
+  const n = v.name; let s = 0;
+  if (NOVELTY.test(n)) return -100;                                  // voces de broma de iOS/macOS
+  if (/(premium|enhanced|mejorad|natural|neural|online)/i.test(n)) s += 50;
+  if (/google/i.test(n)) s += 30;
+  if (/(Mónica|Monica|Paulina|Marisa|Elvira|Dalia|Ximena|Lucia|Lucía|Helena|Laura|Sabina|Isabela|Elena)/i.test(n)) s += 10;
+  if (/(compact|eSpeak)/i.test(n)) s -= 30;
+  const pref = (navigator.language || 'es-ES').toLowerCase();
+  if (v.lang.toLowerCase().replace('_','-') === pref) s += 8;
+  else if (/es[-_]ES/i.test(v.lang)) s += 5;
+  if (!v.localService) s += 3;
+  return s;
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let actx;
@@ -799,13 +813,13 @@ $('#btn-adult-back').onclick = () => { if (adultFrom === 's-home' && child()) go
 function fillVoiceSelect(){
   const sel = $('#set-voice'); if (!sel) return;
   sel.innerHTML = Speech.voices.length
-    ? Speech.voices.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')
+    ? Speech.voices.map((v, i) => `<option value="${esc(v.voiceURI)}">${i === 0 ? "⭐ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join('')
     : '<option value="">Voz por defecto</option>';
   if (Speech.voice) sel.value = Speech.voice.voiceURI;
   $('#voice-note').textContent = !Speech.ok
     ? 'Este navegador no permite voz sintetizada. Usa Safari, Chrome o Edge actualizados.'
     : Speech.voices.length
-      ? 'Consejo: en iPhone/iPad puedes descargar voces de mejor calidad en Ajustes › Accesibilidad › Contenido leído › Voces › Español.'
+      ? '⭐ = la voz más natural de este dispositivo. Para una voz mucho más bonita en iPhone/iPad: Ajustes › Accesibilidad › Contenido leído › Voces › Español › descarga «Mónica (mejorada)» o «Paulina (mejorada)» y vuelve aquí. En ordenador, Microsoft Edge trae voces naturales gratuitas.'
       : 'No se ha encontrado ninguna voz en español en este dispositivo. Instala una voz española en los ajustes del sistema.';
 }
 function renderAdult(){
