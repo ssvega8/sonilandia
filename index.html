@@ -389,7 +389,7 @@ const Speech = {
       const p = a.play(); if (p) p.catch(() => fin(false));
     });
   },
-  cancel(){ this.token++; if (this.ok) speechSynthesis.cancel(); if (this.el){ try { this.el.pause(); } catch(e){} } },
+  cancel(){ this.token++; if (this.ok && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); if (this.el){ try { this.el.pause(); } catch(e){} } },
   async say(text, rate = 1){
     if (this.hasClip(text) && await this.playClip(text, rate)) return;
     return this.tts(text, rate);
@@ -411,7 +411,6 @@ const Speech = {
   // reproduce una secuencia: textos, pausas {pause:ms} o funciones (para resaltar)
   async seq(items){
     this.cancel(); const my = this.token;
-    await sleep(60);
     for (const it of items){
       if (my !== this.token) return false;
       if (typeof it === 'function') it();
@@ -876,11 +875,13 @@ function fillVoiceSelect(){
     ? Speech.voices.map((v, i) => `<option value="${esc(v.voiceURI)}">${i === 0 ? "⭐ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join('')
     : '<option value="">Voz por defecto</option>';
   if (Speech.voice) sel.value = Speech.voice.voiceURI;
-  $('#voice-note').textContent = !Speech.ok
+  const diag = Speech.ok ? `Voces en español encontradas: ${Speech.voices.length}. Audios grabados: ${Speech.clips ? Object.keys(Speech.clips).length : 0}. ` : '';
+  $('#voice-note').textContent = diag + (!Speech.ok
     ? 'Este navegador no permite voz sintetizada. Usa Safari, Chrome o Edge actualizados.'
     : Speech.voices.length
       ? '⭐ = la voz más natural de este dispositivo. Para una voz mucho más bonita en iPhone/iPad: Ajustes › Accesibilidad › Contenido leído › Voces › Español › descarga «Mónica (mejorada)» o «Paulina (mejorada)» y vuelve aquí. En ordenador, Microsoft Edge trae voces naturales gratuitas.'
-      : 'No se ha encontrado ninguna voz en español en este dispositivo. Instala una voz española en los ajustes del sistema.';
+      : 'No se ha encontrado ninguna voz en español en este dispositivo. Instala una voz española en los ajustes del sistema.')
+    + ' Si no se oye nada: sube el volumen y, en iPhone/iPad, quita el modo silencio.';
 }
 function renderAdult(){
   const s = DB.settings;
@@ -999,7 +1000,21 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 // iOS: desbloquear audio con el primer toque
-addEventListener('touchstart', function unlock(){ tone([1], .01, 'sine', 0.0001); removeEventListener('touchstart', unlock); }, {passive:true});
+function unlockAudio(){
+  try { tone([1], .01, 'sine', 0.0001); } catch(e){}
+  try {
+    if (Speech.ok && !Speech.unlocked){
+      const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'es-ES';
+      speechSynthesis.speak(u); Speech.unlocked = true;
+    }
+  } catch(e){}
+  try { // audio HTML: un play silencioso dentro del gesto lo deja habilitado
+    const a = Speech.el || (Speech.el = new Audio());
+    if (!a.src){ a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; a.play().catch(() => {}); }
+  } catch(e){}
+  ['touchend','click','keydown'].forEach(ev => removeEventListener(ev, unlockAudio, true));
+}
+['touchend','click','keydown'].forEach(ev => addEventListener(ev, unlockAudio, true));
 </script>
 </body>
 </html>
